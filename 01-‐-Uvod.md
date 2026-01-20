@@ -1,6 +1,6 @@
 # (1) Uvod
 
-## Tema rada
+## Tema rada 
 Tema ovog projekta je implementacija sigurnosnih aspekata u **Software-Defined Networking (SDN)** okruženju koristeći:
 - **Ryu OpenFlow kontroler (OpenFlow 1.3)**
 - **Mininet** za emulaciju mreže
