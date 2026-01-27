@@ -1,60 +1,133 @@
-# (3) Vlastiti praktični dio (implementacija)
+(3) Vlastiti praktični dio (implementacija)
+3.1 Pregled sustava
 
-## Pregled sustava
-Sustav se sastoji od:
-- Ryu kontrolera koji upravlja OpenFlow switchom
-- Mininet topologije s 3 hosta i 1 switchom
-- dashboard sustava koji prikazuje događaje i statistiku
+U ovom poglavlju opisana je implementacija praktičnog SDN sustava koji demonstrira osnovne sigurnosne mehanizme u Software-Defined Networking okruženju. Cilj implementacije je prikazati kako centralizirani SDN kontroler može upravljati mrežnim prometom, primjenjivati sigurnosna pravila te nadzirati stanje mreže u stvarnom vremenu.
 
-## Topologija
-Mrežna topologija:
+Sustav se sastoji od sljedećih komponenti:
 
-- `s1` = Open vSwitch (OpenFlow 1.3)
-- `h1` = 10.0.0.1
-- `h2` = 10.0.0.2
-- `h3` = 10.0.0.3
-- kontroler = 127.0.0.1:6653
+Ryu SDN kontroler koji upravlja OpenFlow switchom i implementira logiku upravljanja
 
-## Pokretanje
-1) pokrenuti kontroler:
-- Ryu aplikacija sluša OpenFlow konekcije na portu 6653
-- dashboard radi na portu 8080
+Mininet emulacija mrežne topologije s tri hosta i jednim switchom
 
-2) pokrenuti Mininet topologiju:
-- switch se spaja na kontroler
-- hostovi dobivaju IP adrese
+Open vSwitch koji djeluje kao OpenFlow 1.3 switch
 
-## Implementirane funkcionalnosti
+Web dashboard koji prikazuje događaje i statistiku mrežnog prometa
 
-### 1) Table-miss pravilo
-Kontroler postavlja table-miss (priority 0) kako bi switch slao nepoznate tokove kontroleru.
+Komunikacija između kontrolera i switcha odvija se putem OpenFlow 1.3 protokola, dok se komunikacija između kontrolera i dashboarda ostvaruje putem REST API sučelja.
 
-### 2) L2 Learning Switch
-Kontroler uči MAC→port mapiranje:
-- ako zna port destinacije → proslijedi na taj port
-- ako ne zna → flood
+3.2 Mrežna topologija
 
-### 3) ACL (blokiranje na L4 razini)
-ACL se provodi na kontroleru kao blokirajuće pravilo (blocklist):
-- kada dođe TCP/UDP paket, kontroler provjerava kombinaciju:
-  - src IP, dst IP, protokol, dst port
-- ako je pravilo zabranjeno → instalira se DROP flow
+Implementirana je jednostavna, ali reprezentativna mrežna topologija koja omogućuje testiranje sigurnosnih mehanizama i različitih prometnih scenarija.
 
-Primjer pravila:
-- blokiranje SSH prometa (TCP/22) s h1 prema h2
+Topologija se sastoji od:
 
-### 4) DDoS heuristika (flag)
-U implementaciji postoji heuristika koja prati promet prema dst IP adresi:
-- u vremenskom prozoru (npr. 5 sekundi) broji se broj različitih portova
-- ako je prag prijeđen, događaj se označava kao **DDoS flagged**
-- u ovoj verziji projekt ne blokira promet automatski nego samo bilježi događaj
+jednog OpenFlow switcha
 
-### 5) Dashboard (UI + API)
-Dashboard prikazuje:
-- brojače (allowed, ACL drops, DDoS flags, events)
-- grafove po sekundi
-- tablicu zadnjih događaja
+s1 – Open vSwitch (OpenFlow 1.3)
 
-Rute:
-- UI: `/dashboard`
-- API: `/api/dashboard`
+tri hosta
+
+h1 – IP adresa 10.0.0.1
+
+h2 – IP adresa 10.0.0.2
+
+h3 – IP adresa 10.0.0.3
+
+SDN kontrolera
+
+127.0.0.1:6653
+
+Svi hostovi povezani su na isti switch, dok je switch konfiguriran da se automatski poveže na SDN kontroler prilikom pokretanja. Ovakva topologija omogućuje jednostavno testiranje ACL pravila, L2 switching funkcionalnosti te simulaciju DoS/DDoS napada.
+
+3.3 Pokretanje sustava
+
+Pokretanje sustava odvija se u dva osnovna koraka.
+
+3.3.1 Pokretanje SDN kontrolera
+
+Prvo se pokreće Ryu SDN kontroler. Kontroler:
+
+sluša OpenFlow konekcije na portu 6653
+
+pokreće web dashboard dostupan na portu 8080
+
+inicijalizira module za L2 switching, ACL filtriranje i DDoS heuristiku
+
+Po uspostavi veze sa switchom, kontroler instalira početna OpenFlow pravila potrebna za daljnji rad sustava.
+
+3.3.2 Pokretanje Mininet topologije
+
+Nakon pokretanja kontrolera, pokreće se Mininet topologija:
+
+Open vSwitch se povezuje na SDN kontroler
+
+hostovima se dodjeljuju IP adrese
+
+mreža postaje operativna i spremna za testiranje
+
+Ovakav redoslijed pokretanja osigurava da switch odmah po povezivanju dobije pravila od kontrolera.
+
+3.4 Implementirane funkcionalnosti
+3.4.1 Table-miss pravilo
+
+Po spajanju switcha na kontroler, instalira se table-miss pravilo s prioritetom 0. Ovo pravilo osigurava da se svi paketi koji ne odgovaraju postojećim pravilima prosljeđuju kontroleru.
+
+Time se omogućuje centralizirano donošenje odluka, dinamička instalacija flow pravila te nadzor nad nepoznatim ili sumnjivim prometom.
+
+3.4.2 L2 Learning Switch
+
+Kontroler implementira funkcionalnost L2 learning switcha. Prilikom obrade paketa:
+
+kontroler uči mapiranje MAC adrese na ulazni port
+
+ako je odredišna MAC adresa poznata, paket se prosljeđuje na odgovarajući port
+
+ako odredišna MAC adresa nije poznata, paket se šalje kao flood
+
+Nakon što se MAC adresa nauči, kontroler instalira odgovarajuće flow pravilo u switch, čime se daljnji promet obrađuje izravno u podatkovnoj ravnini bez dodatnog opterećenja kontrolera.
+
+3.4.3 ACL – kontrola pristupa na L4 razini
+
+ACL (Access Control List) funkcionalnost implementirana je na razini SDN kontrolera. Za svaki TCP ili UDP paket kontroler provjerava:
+
+izvornu IP adresu
+
+odredišnu IP adresu
+
+transportni protokol
+
+odredišni port
+
+Ako paket odgovara zabranjenom ACL pravilu, u switch se instalira DROP flow pravilo, čime se daljnji paketi istog toka automatski odbacuju.
+
+Primjer implementiranog pravila:
+
+blokiranje SSH prometa (TCP port 22) s hosta h1 prema hostu h2
+
+3.4.4 DDoS heuristika (flag)
+
+U sustavu je implementirana jednostavna heuristika za detekciju potencijalnih DoS/DDoS napada. Heuristika prati promet prema odredišnoj IP adresi unutar vremenskog prozora (npr. 5 sekundi).
+
+Ako broj različitih odredišnih portova prema istoj IP adresi premaši definirani prag, događaj se označava kao potencijalni DDoS napad (flag).
+
+U trenutnoj verziji sustava promet se ne blokira automatski, već se događaj bilježi i prikazuje na dashboardu.
+
+3.4.5 Dashboard (UI + API)
+
+Dashboard omogućuje praćenje mrežnog stanja i sigurnosnih događaja u stvarnom vremenu. Prikazuju se:
+
+brojači dozvoljenog i blokiranog prometa
+
+ACL drop događaji
+
+DDoS flag događaji
+
+grafovi prometa po sekundi
+
+tablica posljednjih događaja
+
+Dostupne rute:
+
+UI: /dashboard
+
+API: /api/dashboard
