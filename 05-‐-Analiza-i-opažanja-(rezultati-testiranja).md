@@ -130,3 +130,86 @@ Provedena testiranja pokazuju da implementirani SDN sustav:
 - pruža visoku razinu vidljivosti i nadzora putem web dashboarda
 
 Rezultati potvrđuju da sustav ispunjava ciljeve projekta te predstavlja stabilnu i proširivu osnovu za daljnji razvoj naprednijih sigurnosnih funkcionalnosti u SDN okruženju.
+
+
+# 4c. Ograničenja sustava
+
+Iako implementirani SDN sustav uspješno demonstrira osnovne funkcionalnosti upravljanja prometom i sigurnosne mehanizme, važno je istaknuti njegova ograničenja. Ova ograničenja proizlaze prvenstveno iz edukativne i prototipne prirode projekta te pojednostavljene topologije i implementacije.
+
+---
+
+## Ograničenja mrežne topologije
+
+Implementacija koristi jednostavnu mrežnu topologiju koja se sastoji od jednog OpenFlow switcha i tri hosta. Takva topologija pogodna je za testiranje i demonstraciju osnovnih SDN koncepata, ali ima sljedeća ograničenja:
+
+- ne odražava kompleksnost stvarnih mreža s više switcha i hijerarhijskom strukturom
+- ne omogućuje testiranje međuswitch komunikacije i višerazinskog routanja
+- ne pruža uvid u ponašanje sustava u većim i opterećenijim mrežama
+
+Zbog toga se rezultati testiranja ne mogu izravno generalizirati na produkcijska okruženja bez dodatnih prilagodbi.
+
+---
+
+## Ograničenja skalabilnosti
+
+Sustav je dizajniran kao centralizirani SDN model s jednim kontrolerom. Takav pristup ima određena ograničenja u pogledu skalabilnosti:
+
+- sav nepoznati ili novi promet inicijalno se šalje na kontroler (`PacketIn`)
+- povećani broj tokova može dovesti do većeg opterećenja kontrolera
+- ne postoji mehanizam za distribuirani ili redundantni kontroler (HA)
+
+U većim mrežama bilo bi potrebno implementirati dodatne mehanizme poput distribuiranih kontrolera ili optimizacije učestalosti `PacketIn` događaja.
+
+---
+
+## Ograničenja ACL implementacije
+
+ACL mehanizam u projektu implementiran je kao osnovna demonstracija kontrole pristupa na L4 razini. Ograničenja uključuju:
+
+- statički definirana pravila (bez dinamičkog učitavanja iz konfiguracije ili baze)
+- nedostatak vremenski ograničenih pravila (npr. privremeni blok)
+- nema hijerarhije ili grupiranja pravila (policy-based ACL)
+- pravila se primjenjuju samo na osnovne L3/L4 atribute
+
+U produkcijskim sustavima ACL funkcionalnost bi često bila znatno složenija i integrirana s vanjskim sustavima (npr. identitet korisnika, aplikacijski kontekst).
+
+---
+
+## Ograničenja DDoS detekcije
+
+Implementirana DDoS detekcija temelji se na jednostavnoj heuristici koja promatra broj različitih odredišnih portova u određenom vremenskom prozoru. Takav pristup ima nekoliko ograničenja:
+
+- moguće su lažno pozitivne detekcije (npr. legitimni sken servisa)
+- heuristika ne uzima u obzir dodatne metrike poput:
+  - brzine paketa
+  - broja tokova
+  - entropije izvorišnih IP adresa
+- ne provodi se automatska mitigacija napada
+
+Sustav se trenutno oslanja na **flagging pristup**, koji služi isključivo za detekciju i obavještavanje administratora.
+
+---
+
+## Ograničenja monitoringa i vizualizacije
+
+Iako dashboard pruža jasan pregled osnovnih događaja, postoje određena ograničenja:
+
+- prikazuju se samo osnovne metrike i brojači
+- ne postoji dugoročna pohrana podataka (historical data)
+- ne postoji filtriranje ili napredno pretraživanje događaja
+- nema integracije s vanjskim monitoring alatima (npr. Prometheus, Grafana)
+
+Dashboard je prvenstveno namijenjen demonstraciji i praćenju rada sustava u realnom vremenu, a ne dubinskoj analizi performansi.
+
+---
+
+## Zaključak ograničenja
+
+Ograničenja sustava su očekivana s obzirom na ciljeve projekta i korištene alate. Implementacija je svjesno pojednostavljena kako bi:
+
+- jasno demonstrirala SDN koncepte
+- omogućila transparentno praćenje rada kontrolera
+- poslužila kao edukativna i istraživačka platforma
+
+Unatoč navedenim ograničenjima, arhitektura sustava pruža dobru osnovu za daljnje nadogradnje i proširenja u budućem radu.
+
