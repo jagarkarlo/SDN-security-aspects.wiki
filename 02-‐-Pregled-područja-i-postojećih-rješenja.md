@@ -187,6 +187,133 @@ Praktični dio je izveden u laboratorijskom okruženju koristeći Mininet + Open
 
 ---
 
+## Povezivanje teorijskih koncepata s praktičnom implementacijom
+
+Nakon teorijskog pregleda SDN arhitekture, OpenFlow protokola i sigurnosnih mehanizama, u ovom dijelu objašnjava se kako su navedeni koncepti **konkretno primijenjeni u praktičnom dijelu projekta**.
+
+Cilj implementacije nije izgradnja produkcijskog SDN sustava, već **demonstracija osnovnih sigurnosnih mehanizama** i njihovo ponašanje u kontroliranom laboratorijskom okruženju.
+
+---
+
+### Implementacija SDN arhitekture u projektu
+
+Projekt koristi klasičnu SDN arhitekturu s jasnom podjelom na:
+
+- **Control plane** – implementiran kroz Ryu SDN kontroler  
+- **Data plane** – implementiran kroz Open vSwitch (OVS) unutar Mininet okruženja
+
+Ryu kontroler preuzima ulogu centralne točke odlučivanja, dok Open vSwitch izvršava pravila koja kontroler dinamički instalira putem OpenFlow protokola (verzija 1.3).
+
+Mininet omogućuje emulaciju mreže s više hostova i jednim OpenFlow switchom, čime se postiže realističan, ali jednostavan testni scenarij.
+
+---
+
+### Primjena OpenFlow pravila u praksi
+
+U projektu se OpenFlow koristi za instalaciju **flow pravila** koja definiraju:
+
+- koji promet je dopušten (ALLOW)
+- koji promet se blokira (DROP)
+- koji paketi se šalju kontroleru na daljnju obradu (table-miss)
+
+Flow pravila koriste kombinaciju L2, L3 i L4 uvjeta, uključujući:
+- IP adrese izvora i odredišta
+- transportni protokol (TCP)
+- odredišne portove (npr. 80, 22)
+
+Ovakav pristup omogućuje preciznu kontrolu nad prometom te implementaciju sigurnosnih politika na razini pojedinih tokova.
+
+---
+
+### L2 Learning switch funkcionalnost
+
+Kako bi mreža mogla normalno funkcionirati, kontroler implementira **L2 learning switch logiku**.  
+Kontroler uči mapiranje između MAC adresa i portova na kojima se nalaze hostovi.
+
+Na temelju tih informacija omogućeno je:
+- ispravno prosljeđivanje paketa
+- smanjenje nepotrebnog floodanja prometa
+- realistična simulacija ponašanja standardnog Ethernet switcha
+
+Ova funkcionalnost služi kao temelj na koji se nadograđuju sigurnosni mehanizmi.
+
+---
+
+### Implementacija ACL sigurnosnih pravila
+
+ACL (Access Control List) mehanizam implementiran je kroz skup pravila unutar kontrolera koji analiziraju promet na L3 i L4 razini.
+
+Primjeri primijenjenih pravila uključuju:
+- dopuštanje HTTP prometa (TCP port 80)
+- blokiranje SSH prometa (TCP port 22)
+- selektivno blokiranje komunikacije između određenih hostova (mikrosegmentacija)
+
+Kada promet odgovara pravilu koje je označeno kao zabranjeno, kontroler:
+- instalira DROP pravilo u switch
+- bilježi događaj kao ACL DROP
+- ažurira statistike koje se prikazuju na dashboardu
+
+---
+
+### Mikrosegmentacija i kontrola lateralnog prometa
+
+Projekt demonstrira osnovni koncept **mikrosegmentacije**, gdje se promet ne kontrolira samo prema portovima i protokolima, već i prema izvoru i odredištu komunikacije.
+
+Ovakav pristup omogućuje:
+- ograničavanje lateralnog kretanja u mreži
+- preciznu kontrolu pristupa između pojedinih hostova
+- simulaciju realnih sigurnosnih politika unutar podatkovnih centara
+
+Mikrosegmentacija se u SDN-u ostvaruje jednostavnom izmjenom flow pravila, bez potrebe za fizičkom rekonfiguracijom mreže.
+
+---
+
+### Heuristika za DoS/DDoS detekciju
+
+Projekt implementira jednostavnu heuristiku za detekciju DoS/DDoS napada temeljenu na ponašanju mrežnog prometa.
+
+Kontroler prati:
+- broj novih tokova u određenom vremenskom intervalu
+- učestalost zahtjeva koji uzrokuju table-miss događaje
+
+Ako se detektira neuobičajeno velik broj novih tokova u kratkom vremenu, promet se označava kao potencijalno zlonamjeran.
+
+U takvim slučajevima kontroler može:
+- podići sigurnosni flag
+- instalirati restriktivnija pravila
+- evidentirati događaj u sustavu za nadzor
+
+Ova heuristika ne predstavlja potpuni sustav za obranu od DDoS napada, već služi kao demonstracija kako SDN omogućuje brzu reakciju na anomalije.
+
+---
+
+### Monitoring i vizualizacija stanja mreže
+
+Kako bi se osigurala vidljivost nad stanjem mreže, implementiran je **monitoring sloj** u obliku web dashboarda.
+
+Dashboard koristi REST API za dohvaćanje podataka iz kontrolera i omogućuje:
+- prikaz broja dopuštenih tokova
+- prikaz broja blokiranih tokova (ACL DROP)
+- prikaz sigurnosnih događaja (npr. DDoS flag)
+- pregled događaja u realnom vremenu
+
+Ovakav pristup naglašava važnost **observability-a** u SDN sustavima, gdje centralizirani kontroler omogućuje jednostavno prikupljanje i prikaz mrežnih metrika.
+
+---
+
+### Sažetak povezanosti teorije i prakse
+
+Implementacija u ovom projektu pokazuje kako se teorijski koncepti SDN-a mogu izravno preslikati u praktično rješenje:
+
+- razdvajanje control i data plane-a
+- dinamička instalacija OpenFlow pravila
+- primjena ACL i mikrosegmentacije
+- osnovna detekcija anomalija
+- centralizirani monitoring i upravljanje
+
+Time se potvrđuje da SDN arhitektura predstavlja prikladan temelj za implementaciju fleksibilnih i programabilnih sigurnosnih mehanizama u mrežama.
+
+
 ## Napomena o literaturi
 
 Za teorijski dio preporučuje se korištenje znanstvenih izvora i radova dostupnih kroz **Google Scholar**.  
