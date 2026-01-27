@@ -29,12 +29,12 @@ Implementirana je jednostavna, ali reprezentativna mrežna topologija koja omogu
 ### Topologija se sastoji od:
 
 - **Jednog OpenFlow switcha**
-  - `s1` – Open vSwitch (OpenFlow 1.3)
+  - `s1` - Open vSwitch (OpenFlow 1.3)
 
 - **Tri hosta**
-  - `h1` – IP adresa `10.0.0.1`
-  - `h2` – IP adresa `10.0.0.2`
-  - `h3` – IP adresa `10.0.0.3`
+  - `h1` - IP adresa `10.0.0.1`
+  - `h2` - IP adresa `10.0.0.2`
+  - `h3` - IP adresa `10.0.0.3`
 
 - **SDN kontrolera**
   - `127.0.0.1:6653`
@@ -92,7 +92,7 @@ Time se omogućuje:
 
 Kontroler implementira funkcionalnost **L2 learning switcha**. Prilikom obrade paketa:
 
-- kontroler uči mapiranje **MAC adrese → ulazni port**
+- kontroler uči mapiranje **MAC adrese -> ulazni port**
 - ako je odredišna MAC adresa poznata, paket se prosljeđuje na odgovarajući port
 - ako odredišna MAC adresa nije poznata, paket se šalje kao **flood**
 
@@ -100,7 +100,7 @@ Nakon što se MAC adresa nauči, kontroler instalira odgovarajuće **flow pravil
 
 ---
 
-### 3.4.3 ACL – kontrola pristupa na L4 razini
+### 3.4.3 ACL - kontrola pristupa na L4 razini
 
 **ACL (Access Control List)** funkcionalnost implementirana je na razini SDN kontrolera. Za svaki TCP ili UDP paket kontroler provjerava:
 
